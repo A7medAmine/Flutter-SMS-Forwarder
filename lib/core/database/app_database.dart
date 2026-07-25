@@ -49,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_createDatabase());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -62,6 +62,9 @@ class AppDatabase extends _$AppDatabase {
         await customStatement('ALTER TABLE rules ADD COLUMN contact_list TEXT');
         await customStatement('ALTER TABLE rules ADD COLUMN otp_digit_lengths TEXT');
         await customStatement('ALTER TABLE rules ADD COLUMN selected_template_id INTEGER');
+      }
+      if (from < 3) {
+        await customStatement('ALTER TABLE message_history ADD COLUMN destination_errors TEXT');
       }
     },
   );

@@ -4,9 +4,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/daos.dart';
 import '../../forwarding/domain/forward_payload.dart';
 import '../../forwarding/domain/forwarder.dart';
-import '../../forwarding/data/sms_forwarder.dart';
-import '../../forwarding/data/telegram_forwarder.dart';
-import '../../forwarding/data/email_forwarder.dart';
+import '../../../core/di/providers.dart';
 import 'otp_detector.dart';
 import 'template_renderer.dart';
 
@@ -162,7 +160,6 @@ class RuleEngine {
   ) async {
     final db = _ref.read(appDatabaseProvider);
     final logsDao = LogsDao(db);
-    final forwardQueueDao = ForwardQueueDao(db);
 
     final destinations = rule.destinationMethods;
     if (destinations == 0) return;
@@ -187,24 +184,21 @@ class RuleEngine {
       }
     }
 
-    final destinationMethods = <String, Forwarder>{};
+    final forwarderMap = <String, Forwarder>{};
+    final smsFwd = _ref.read(smsForwarderProvider);
+    final tgFwd = _ref.read(telegramForwarderProvider);
+    final emailFwd = _ref.read(emailForwarderProvider);
 
-    if (destinations & 1 != 0) {
-      destinationMethods['sms'] = SmsForwarder();
-    }
-    if (destinations & 2 != 0) {
-      destinationMethods['telegram'] = TelegramForwarder();
-    }
-    if (destinations & 4 != 0) {
-      destinationMethods['email'] = EmailForwarder();
-    }
+    if (destinations & 1 != 0) forwarderMap['sms'] = smsFwd;
+    if (destinations & 2 != 0) forwarderMap['telegram'] = tgFwd;
+    if (destinations & 4 != 0) forwarderMap['email'] = emailFwd;
 
     final attempted = <String>[];
     final statuses = <String>[];
+    final errors = <String>[];
 
-    for (final entry in destinationMethods.entries) {
+    for (final entry in forwarderMap.entries) {
       final method = entry.key;
-      final forwarder = entry.value;
       attempted.add(method);
 
       final payload = ForwardPayload(
@@ -217,25 +211,28 @@ class RuleEngine {
       );
 
       try {
-        final result = await forwarder.send(payload);
-        statuses.add(result.name);
-      } on UnimplementedError {
-        statuses.add('pending');
-        await logsDao.insert(EventLogsCompanion.insert(
-          logLevel: 'warning',
-          logCategory: 'forward',
-          logMessage: 'forwarder not yet implemented (Phase 3): $method',
-          createdAt: DateTime.now().millisecondsSinceEpoch,
-        ));
-        await forwardQueueDao.insert(ForwardQueueCompanion.insert(
-          smsReference: historyId,
-          destinationMethod: method,
-          payloadData: renderedBody,
-          queueStatus: 'pending',
-          createdAt: DateTime.now().millisecondsSinceEpoch,
-        ));
+        final result = await entry.value.send(payload);
+        statuses.add(result.success ? 'sent' : 'failed');
+        errors.add(result.success ? '' : (result.errorMessage ?? 'unknown error'));
+
+        if (result.success) {
+          await logsDao.insert(EventLogsCompanion.insert(
+            logLevel: 'info',
+            logCategory: 'forward',
+            logMessage: 'Forwarded via $method to ${result.destinationNumber ?? '?'}',
+            createdAt: DateTime.now().millisecondsSinceEpoch,
+          ));
+        } else {
+          await logsDao.insert(EventLogsCompanion.insert(
+            logLevel: 'error',
+            logCategory: 'forward',
+            logMessage: 'Forward failed via $method: ${result.errorMessage}',
+            createdAt: DateTime.now().millisecondsSinceEpoch,
+          ));
+        }
       } catch (e) {
         statuses.add('failed');
+        errors.add(e.toString());
         await logsDao.insert(EventLogsCompanion.insert(
           logLevel: 'error',
           logCategory: 'forward',
@@ -245,7 +242,7 @@ class RuleEngine {
       }
     }
 
-    await _updateHistoryForwarded(db, historyId, attempted.join(','), statuses.join(','));
+    await _updateHistoryForwarded(db, historyId, attempted.join(','), statuses.join(','), errors.join(' | '));
   }
 
   Future<void> _updateHistoryMatch(AppDatabase db, int historyId, int ruleId) async {
@@ -263,6 +260,7 @@ class RuleEngine {
         receivedAt: Value(existing.receivedAt),
         destinationsAttempted: existing.destinationsAttempted != null ? Value(existing.destinationsAttempted!) : const Value.absent(),
         destinationStatus: existing.destinationStatus != null ? Value(existing.destinationStatus!) : const Value.absent(),
+        destinationErrors: existing.destinationErrors != null ? Value(existing.destinationErrors!) : const Value.absent(),
         retryCount: Value(existing.retryCount),
         createdAt: Value(existing.createdAt),
       ));
@@ -284,6 +282,7 @@ class RuleEngine {
         matchedRuleId: existing.matchedRuleId != null ? Value(existing.matchedRuleId!) : const Value.absent(),
         destinationsAttempted: existing.destinationsAttempted != null ? Value(existing.destinationsAttempted!) : const Value.absent(),
         destinationStatus: existing.destinationStatus != null ? Value(existing.destinationStatus!) : const Value.absent(),
+        destinationErrors: existing.destinationErrors != null ? Value(existing.destinationErrors!) : const Value.absent(),
         retryCount: Value(existing.retryCount),
         createdAt: Value(existing.createdAt),
       ));
@@ -295,6 +294,7 @@ class RuleEngine {
     int historyId,
     String destinationsAttempted,
     String destinationStatus,
+    String errors,
   ) async {
     final historyDao = HistoryDao(db);
     final existing = await historyDao.getById(historyId);
@@ -303,6 +303,7 @@ class RuleEngine {
         id: Value(historyId),
         destinationsAttempted: Value(destinationsAttempted),
         destinationStatus: Value(destinationStatus),
+        destinationErrors: Value(errors),
         historyStatus: const Value('forwarded'),
         contactName: existing.contactName != null ? Value(existing.contactName!) : const Value.absent(),
         senderNumber: Value(existing.senderNumber),

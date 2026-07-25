@@ -59,4 +59,26 @@ class TemplateRenderer {
       dateTime: dateTime,
     );
   }
+
+  String renderFromString({
+    required String template,
+    required String contactName,
+    required String number,
+    required String message,
+    required String sim,
+    required int ruleId,
+    required String ruleName,
+    DateTime? dateTime,
+  }) {
+    return render(
+      template: template,
+      contactName: contactName,
+      number: number,
+      message: message,
+      sim: sim,
+      ruleId: ruleId,
+      ruleName: ruleName,
+      dateTime: dateTime,
+    );
+  }
 }

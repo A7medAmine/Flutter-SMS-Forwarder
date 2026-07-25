@@ -37,9 +37,9 @@ final templatesDaoProvider = Provider<TemplatesDao>((ref) {
   return TemplatesDao(ref.watch(appDatabaseProvider));
 });
 
-final smsForwarderProvider = Provider<SmsForwarder>((ref) => SmsForwarder());
-final telegramForwarderProvider = Provider<TelegramForwarder>((ref) => TelegramForwarder());
-final emailForwarderProvider = Provider<EmailForwarder>((ref) => EmailForwarder());
+final smsForwarderProvider = Provider<SmsForwarder>((ref) => SmsForwarder(ref));
+final telegramForwarderProvider = Provider<TelegramForwarder>((ref) => TelegramForwarder(ref));
+final emailForwarderProvider = Provider<EmailForwarder>((ref) => EmailForwarder(ref));
 
 final forwardersProvider = Provider<List<Forwarder>>((ref) {
   return [

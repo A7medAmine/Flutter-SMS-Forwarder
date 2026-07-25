@@ -6,6 +6,9 @@ import '../../features/rules/presentation/rules_screen.dart';
 import '../../features/rules/presentation/rule_editor_screen.dart';
 import '../../features/history/presentation/history_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/settings/presentation/telegram_settings_screen.dart';
+import '../../features/settings/presentation/email_settings_screen.dart';
+import '../../features/settings/presentation/sms_settings_screen.dart';
 import '../../features/about/presentation/about_screen.dart';
 import '../../features/templates/presentation/templates_screen.dart';
 
@@ -58,18 +61,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               child: SettingsScreen(),
             ),
             routes: [
-              GoRoute(
-                path: 'telegram',
-                builder: (context, state) => const SettingsScreen(),
-              ),
-              GoRoute(
-                path: 'email',
-                builder: (context, state) => const SettingsScreen(),
-              ),
-              GoRoute(
-                path: 'sms',
-                builder: (context, state) => const SettingsScreen(),
-              ),
+          GoRoute(
+            path: 'telegram',
+            builder: (context, state) => const TelegramSettingsScreen(),
+          ),
+          GoRoute(
+            path: 'email',
+            builder: (context, state) => const EmailSettingsScreen(),
+          ),
+          GoRoute(
+            path: 'sms',
+            builder: (context, state) => const SmsSettingsScreen(),
+          ),
               GoRoute(
                 path: 'templates',
                 builder: (context, state) => const TemplatesScreen(),

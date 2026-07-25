@@ -1,12 +1,9 @@
-package com.smsforward.sms_forward_pro
-
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.Build
-import android.os.Bundle
-import android.app.ActivityManager
+import android.telephony.SmsManager
 import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -16,6 +13,7 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         const val CHANNEL = "com.smsforward.sms_receiver"
+        const val SMS_SEND_CHANNEL = "com.smsforward.sms_sender"
         const val TAG = "MainActivity"
     }
 
@@ -49,6 +47,30 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            SMS_SEND_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "sendSms" -> {
+                    val phone = call.argument<String>("phone") ?: ""
+                    val message = call.argument<String>("message") ?: ""
+                    if (phone.isEmpty()) {
+                        result.error("INVALID_ARGS", "Phone number is required", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        sendSms(phone, message)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to send SMS: ${e.message}", e)
+                        result.error("SEND_FAILED", e.message, null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,6 +91,37 @@ class MainActivity : FlutterActivity() {
             }
         }
         return false
+    }
+
+    private fun sendSms(phone: String, message: String) {
+        val smsManager: SmsManager = SmsManager.getDefault()
+
+        if (message.length <= 160) {
+            smsManager.sendTextMessage(phone, null, message, null, null)
+        } else {
+            val parts = smsManager.divideMessage(message)
+            val sentIntents = arrayListOf<PendingIntent>()
+            val deliveryIntents = arrayListOf<PendingIntent>()
+
+            for (i in parts.indices) {
+                sentIntents.add(
+                    PendingIntent.getBroadcast(
+                        this, i,
+                        Intent("SMS_SENT_$i"),
+                        PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+                deliveryIntents.add(
+                    PendingIntent.getBroadcast(
+                        this, i,
+                        Intent("SMS_DELIVERED_$i"),
+                        PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+            }
+
+            smsManager.sendMultipartTextMessage(phone, null, parts, sentIntents, deliveryIntents)
+        }
     }
 
     private fun registerSmsBroadcastReceiver() {
@@ -101,7 +154,6 @@ class MainActivity : FlutterActivity() {
                 val simSlot = intent.getStringExtra(SmsReceiver.EXTRA_SIM_SLOT) ?: ""
                 val timestamp = intent.getLongExtra(SmsReceiver.EXTRA_TIMESTAMP, 0L)
 
-                // Relay to Flutter via MethodChannel
                 flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
                     MethodChannel(messenger, CHANNEL).invokeMethod("onSmsReceived", mapOf(
                         "sender" to sender,

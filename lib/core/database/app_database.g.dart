@@ -1899,6 +1899,18 @@ class MessageHistory extends Table
         requiredDuringInsert: false,
         $customConstraints: '',
       );
+  static const VerificationMeta _destinationErrorsMeta = const VerificationMeta(
+    'destinationErrors',
+  );
+  late final GeneratedColumn<String> destinationErrors =
+      GeneratedColumn<String>(
+        'destination_errors',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        $customConstraints: '',
+      );
   static const VerificationMeta _retryCountMeta = const VerificationMeta(
     'retryCount',
   );
@@ -1945,6 +1957,7 @@ class MessageHistory extends Table
     matchedRuleId,
     destinationsAttempted,
     destinationStatus,
+    destinationErrors,
     retryCount,
     createdAt,
     historyStatus,
@@ -2036,6 +2049,15 @@ class MessageHistory extends Table
         ),
       );
     }
+    if (data.containsKey('destination_errors')) {
+      context.handle(
+        _destinationErrorsMeta,
+        destinationErrors.isAcceptableOrUnknown(
+          data['destination_errors']!,
+          _destinationErrorsMeta,
+        ),
+      );
+    }
     if (data.containsKey('retry_count')) {
       context.handle(
         _retryCountMeta,
@@ -2108,6 +2130,10 @@ class MessageHistory extends Table
         DriftSqlType.string,
         data['${effectivePrefix}destination_status'],
       ),
+      destinationErrors: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}destination_errors'],
+      ),
       retryCount:
           attachedDatabase.typeMapping.read(
             DriftSqlType.int,
@@ -2146,6 +2172,7 @@ class MessageHistoryData extends DataClass
   final int? matchedRuleId;
   final String? destinationsAttempted;
   final String? destinationStatus;
+  final String? destinationErrors;
   final int retryCount;
   final int createdAt;
   final String historyStatus;
@@ -2159,6 +2186,7 @@ class MessageHistoryData extends DataClass
     this.matchedRuleId,
     this.destinationsAttempted,
     this.destinationStatus,
+    this.destinationErrors,
     required this.retryCount,
     required this.createdAt,
     required this.historyStatus,
@@ -2184,6 +2212,9 @@ class MessageHistoryData extends DataClass
     }
     if (!nullToAbsent || destinationStatus != null) {
       map['destination_status'] = Variable<String>(destinationStatus);
+    }
+    if (!nullToAbsent || destinationErrors != null) {
+      map['destination_errors'] = Variable<String>(destinationErrors);
     }
     map['retry_count'] = Variable<int>(retryCount);
     map['created_at'] = Variable<int>(createdAt);
@@ -2217,6 +2248,10 @@ class MessageHistoryData extends DataClass
           destinationStatus == null && nullToAbsent
               ? const Value.absent()
               : Value(destinationStatus),
+      destinationErrors:
+          destinationErrors == null && nullToAbsent
+              ? const Value.absent()
+              : Value(destinationErrors),
       retryCount: Value(retryCount),
       createdAt: Value(createdAt),
       historyStatus: Value(historyStatus),
@@ -2242,6 +2277,9 @@ class MessageHistoryData extends DataClass
       destinationStatus: serializer.fromJson<String?>(
         json['destination_status'],
       ),
+      destinationErrors: serializer.fromJson<String?>(
+        json['destination_errors'],
+      ),
       retryCount: serializer.fromJson<int>(json['retry_count']),
       createdAt: serializer.fromJson<int>(json['created_at']),
       historyStatus: serializer.fromJson<String>(json['history_status']),
@@ -2262,6 +2300,7 @@ class MessageHistoryData extends DataClass
         destinationsAttempted,
       ),
       'destination_status': serializer.toJson<String?>(destinationStatus),
+      'destination_errors': serializer.toJson<String?>(destinationErrors),
       'retry_count': serializer.toJson<int>(retryCount),
       'created_at': serializer.toJson<int>(createdAt),
       'history_status': serializer.toJson<String>(historyStatus),
@@ -2278,6 +2317,7 @@ class MessageHistoryData extends DataClass
     Value<int?> matchedRuleId = const Value.absent(),
     Value<String?> destinationsAttempted = const Value.absent(),
     Value<String?> destinationStatus = const Value.absent(),
+    Value<String?> destinationErrors = const Value.absent(),
     int? retryCount,
     int? createdAt,
     String? historyStatus,
@@ -2298,6 +2338,10 @@ class MessageHistoryData extends DataClass
         destinationStatus.present
             ? destinationStatus.value
             : this.destinationStatus,
+    destinationErrors:
+        destinationErrors.present
+            ? destinationErrors.value
+            : this.destinationErrors,
     retryCount: retryCount ?? this.retryCount,
     createdAt: createdAt ?? this.createdAt,
     historyStatus: historyStatus ?? this.historyStatus,
@@ -2328,6 +2372,10 @@ class MessageHistoryData extends DataClass
           data.destinationStatus.present
               ? data.destinationStatus.value
               : this.destinationStatus,
+      destinationErrors:
+          data.destinationErrors.present
+              ? data.destinationErrors.value
+              : this.destinationErrors,
       retryCount:
           data.retryCount.present ? data.retryCount.value : this.retryCount,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -2350,6 +2398,7 @@ class MessageHistoryData extends DataClass
           ..write('matchedRuleId: $matchedRuleId, ')
           ..write('destinationsAttempted: $destinationsAttempted, ')
           ..write('destinationStatus: $destinationStatus, ')
+          ..write('destinationErrors: $destinationErrors, ')
           ..write('retryCount: $retryCount, ')
           ..write('createdAt: $createdAt, ')
           ..write('historyStatus: $historyStatus')
@@ -2368,6 +2417,7 @@ class MessageHistoryData extends DataClass
     matchedRuleId,
     destinationsAttempted,
     destinationStatus,
+    destinationErrors,
     retryCount,
     createdAt,
     historyStatus,
@@ -2385,6 +2435,7 @@ class MessageHistoryData extends DataClass
           other.matchedRuleId == this.matchedRuleId &&
           other.destinationsAttempted == this.destinationsAttempted &&
           other.destinationStatus == this.destinationStatus &&
+          other.destinationErrors == this.destinationErrors &&
           other.retryCount == this.retryCount &&
           other.createdAt == this.createdAt &&
           other.historyStatus == this.historyStatus);
@@ -2400,6 +2451,7 @@ class MessageHistoryCompanion extends UpdateCompanion<MessageHistoryData> {
   final Value<int?> matchedRuleId;
   final Value<String?> destinationsAttempted;
   final Value<String?> destinationStatus;
+  final Value<String?> destinationErrors;
   final Value<int> retryCount;
   final Value<int> createdAt;
   final Value<String> historyStatus;
@@ -2413,6 +2465,7 @@ class MessageHistoryCompanion extends UpdateCompanion<MessageHistoryData> {
     this.matchedRuleId = const Value.absent(),
     this.destinationsAttempted = const Value.absent(),
     this.destinationStatus = const Value.absent(),
+    this.destinationErrors = const Value.absent(),
     this.retryCount = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.historyStatus = const Value.absent(),
@@ -2427,6 +2480,7 @@ class MessageHistoryCompanion extends UpdateCompanion<MessageHistoryData> {
     this.matchedRuleId = const Value.absent(),
     this.destinationsAttempted = const Value.absent(),
     this.destinationStatus = const Value.absent(),
+    this.destinationErrors = const Value.absent(),
     this.retryCount = const Value.absent(),
     required int createdAt,
     this.historyStatus = const Value.absent(),
@@ -2444,6 +2498,7 @@ class MessageHistoryCompanion extends UpdateCompanion<MessageHistoryData> {
     Expression<int>? matchedRuleId,
     Expression<String>? destinationsAttempted,
     Expression<String>? destinationStatus,
+    Expression<String>? destinationErrors,
     Expression<int>? retryCount,
     Expression<int>? createdAt,
     Expression<String>? historyStatus,
@@ -2459,6 +2514,7 @@ class MessageHistoryCompanion extends UpdateCompanion<MessageHistoryData> {
       if (destinationsAttempted != null)
         'destinations_attempted': destinationsAttempted,
       if (destinationStatus != null) 'destination_status': destinationStatus,
+      if (destinationErrors != null) 'destination_errors': destinationErrors,
       if (retryCount != null) 'retry_count': retryCount,
       if (createdAt != null) 'created_at': createdAt,
       if (historyStatus != null) 'history_status': historyStatus,
@@ -2475,6 +2531,7 @@ class MessageHistoryCompanion extends UpdateCompanion<MessageHistoryData> {
     Value<int?>? matchedRuleId,
     Value<String?>? destinationsAttempted,
     Value<String?>? destinationStatus,
+    Value<String?>? destinationErrors,
     Value<int>? retryCount,
     Value<int>? createdAt,
     Value<String>? historyStatus,
@@ -2490,6 +2547,7 @@ class MessageHistoryCompanion extends UpdateCompanion<MessageHistoryData> {
       destinationsAttempted:
           destinationsAttempted ?? this.destinationsAttempted,
       destinationStatus: destinationStatus ?? this.destinationStatus,
+      destinationErrors: destinationErrors ?? this.destinationErrors,
       retryCount: retryCount ?? this.retryCount,
       createdAt: createdAt ?? this.createdAt,
       historyStatus: historyStatus ?? this.historyStatus,
@@ -2528,6 +2586,9 @@ class MessageHistoryCompanion extends UpdateCompanion<MessageHistoryData> {
     if (destinationStatus.present) {
       map['destination_status'] = Variable<String>(destinationStatus.value);
     }
+    if (destinationErrors.present) {
+      map['destination_errors'] = Variable<String>(destinationErrors.value);
+    }
     if (retryCount.present) {
       map['retry_count'] = Variable<int>(retryCount.value);
     }
@@ -2552,6 +2613,7 @@ class MessageHistoryCompanion extends UpdateCompanion<MessageHistoryData> {
           ..write('matchedRuleId: $matchedRuleId, ')
           ..write('destinationsAttempted: $destinationsAttempted, ')
           ..write('destinationStatus: $destinationStatus, ')
+          ..write('destinationErrors: $destinationErrors, ')
           ..write('retryCount: $retryCount, ')
           ..write('createdAt: $createdAt, ')
           ..write('historyStatus: $historyStatus')
@@ -4403,6 +4465,7 @@ typedef $MessageHistoryCreateCompanionBuilder =
       Value<int?> matchedRuleId,
       Value<String?> destinationsAttempted,
       Value<String?> destinationStatus,
+      Value<String?> destinationErrors,
       Value<int> retryCount,
       required int createdAt,
       Value<String> historyStatus,
@@ -4418,6 +4481,7 @@ typedef $MessageHistoryUpdateCompanionBuilder =
       Value<int?> matchedRuleId,
       Value<String?> destinationsAttempted,
       Value<String?> destinationStatus,
+      Value<String?> destinationErrors,
       Value<int> retryCount,
       Value<int> createdAt,
       Value<String> historyStatus,
@@ -4474,6 +4538,11 @@ class $MessageHistoryFilterComposer
 
   ColumnFilters<String> get destinationStatus => $composableBuilder(
     column: $table.destinationStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get destinationErrors => $composableBuilder(
+    column: $table.destinationErrors,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4547,6 +4616,11 @@ class $MessageHistoryOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get destinationErrors => $composableBuilder(
+    column: $table.destinationErrors,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get retryCount => $composableBuilder(
     column: $table.retryCount,
     builder: (column) => ColumnOrderings(column),
@@ -4613,6 +4687,11 @@ class $MessageHistoryAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get destinationErrors => $composableBuilder(
+    column: $table.destinationErrors,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get retryCount => $composableBuilder(
     column: $table.retryCount,
     builder: (column) => column,
@@ -4667,6 +4746,7 @@ class $MessageHistoryTableManager
                 Value<int?> matchedRuleId = const Value.absent(),
                 Value<String?> destinationsAttempted = const Value.absent(),
                 Value<String?> destinationStatus = const Value.absent(),
+                Value<String?> destinationErrors = const Value.absent(),
                 Value<int> retryCount = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<String> historyStatus = const Value.absent(),
@@ -4680,6 +4760,7 @@ class $MessageHistoryTableManager
                 matchedRuleId: matchedRuleId,
                 destinationsAttempted: destinationsAttempted,
                 destinationStatus: destinationStatus,
+                destinationErrors: destinationErrors,
                 retryCount: retryCount,
                 createdAt: createdAt,
                 historyStatus: historyStatus,
@@ -4695,6 +4776,7 @@ class $MessageHistoryTableManager
                 Value<int?> matchedRuleId = const Value.absent(),
                 Value<String?> destinationsAttempted = const Value.absent(),
                 Value<String?> destinationStatus = const Value.absent(),
+                Value<String?> destinationErrors = const Value.absent(),
                 Value<int> retryCount = const Value.absent(),
                 required int createdAt,
                 Value<String> historyStatus = const Value.absent(),
@@ -4708,6 +4790,7 @@ class $MessageHistoryTableManager
                 matchedRuleId: matchedRuleId,
                 destinationsAttempted: destinationsAttempted,
                 destinationStatus: destinationStatus,
+                destinationErrors: destinationErrors,
                 retryCount: retryCount,
                 createdAt: createdAt,
                 historyStatus: historyStatus,
