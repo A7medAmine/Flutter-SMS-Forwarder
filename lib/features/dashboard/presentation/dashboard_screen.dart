@@ -73,7 +73,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         children: [
           _ServiceStatusCard(state: state),
           const SizedBox(height: 8),
-          _StatsGrid(state: state),
+          _StatsGrid4(state: state),
           const SizedBox(height: 8),
           _LastSmsCard(state: state),
           const SizedBox(height: 8),
@@ -81,6 +81,98 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           const SizedBox(height: 8),
           _PermissionsCard(state: state),
         ],
+      ),
+    );
+  }
+}
+
+class _StatsGrid4 extends StatelessWidget {
+  final DashboardState state;
+  const _StatsGrid4({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: _StatCard(label: 'Received', value: '${state.todayReceived}', color: AppColors.primary, icon: Icons.arrow_downward)),
+              const SizedBox(width: 8),
+              Expanded(child: _StatCard(label: 'Forwarded', value: '${state.todayForwarded}', color: AppColors.success, icon: Icons.arrow_upward)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: _StatCard(label: 'Pending', value: '${state.pendingQueue}', color: AppColors.warning, icon: Icons.hourglass_empty)),
+              const SizedBox(width: 8),
+              Expanded(child: _StatCard(label: 'Failed', value: '${state.failed}', color: AppColors.error, icon: Icons.error_outline)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+  final IconData icon;
+
+  const _StatCard({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(icon, color: color, size: 18),
+                ),
+                const Spacer(),
+                Text(
+                  'Today',
+                  style: AppTypography.labelSm.copyWith(color: AppColors.onSurfaceVariant),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              value,
+              style: AppTypography.displayLg.copyWith(
+                fontSize: 28,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -143,86 +235,6 @@ class _ServiceStatusCard extends ConsumerWidget {
                 await repo.toggleService();
                 ref.invalidate(dashboardProvider);
               },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatsGrid extends StatelessWidget {
-  final DashboardState state;
-  const _StatsGrid({required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          Expanded(child: _StatCard(label: 'Received', value: '${state.todayReceived}', color: AppColors.primary, icon: Icons.arrow_downward)),
-          const SizedBox(width: 8),
-          Expanded(child: _StatCard(label: 'Forwarded', value: '${state.todayForwarded}', color: AppColors.success, icon: Icons.arrow_upward)),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-  final IconData icon;
-
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(icon, color: color, size: 18),
-                ),
-                const Spacer(),
-                Text(
-                  'Today',
-                  style: AppTypography.labelSm.copyWith(color: AppColors.onSurfaceVariant),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              value,
-              style: AppTypography.displayLg.copyWith(
-                fontSize: 28,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
             ),
           ],
         ),

@@ -4,6 +4,8 @@ import 'app_database.dart';
 class SettingsDao extends DatabaseAccessor<AppDatabase> {
   SettingsDao(super.db);
 
+  Future<List<Setting>> getAll() => select(db.settings).get();
+
   Future<String?> get(String key) async {
     final row = await (select(db.settings)
           ..where((t) => t.settingKey.equals(key)))
@@ -103,6 +105,9 @@ class HistoryDao extends DatabaseAccessor<AppDatabase> {
         .get()
         .then((r) => r.length);
   }
+
+  Future<int> deleteById(int id) =>
+      (delete(db.messageHistory)..where((t) => t.id.equals(id))).go();
 
   Future<MessageHistoryData?> lastReceived() =>
       (select(db.messageHistory)

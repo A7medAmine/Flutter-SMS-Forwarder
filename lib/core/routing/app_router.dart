@@ -10,6 +10,7 @@ import '../../features/settings/presentation/telegram_settings_screen.dart';
 import '../../features/settings/presentation/email_settings_screen.dart';
 import '../../features/settings/presentation/sms_settings_screen.dart';
 import '../../features/about/presentation/about_screen.dart';
+import '../../features/logs/presentation/logs_screen.dart';
 import '../../features/templates/presentation/templates_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -85,6 +86,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               child: AboutScreen(),
             ),
           ),
+          GoRoute(
+            path: '/logs',
+            pageBuilder: (context, state) => const NoTransitionPage(
+              child: LogsScreen(),
+            ),
+          ),
         ],
       ),
     ],
@@ -113,7 +120,8 @@ class AppShell extends ConsumerWidget {
         !location.contains('/telegram') &&
         !location.contains('/email') &&
         !location.contains('/sms') &&
-        !location.contains('/templates');
+        !location.contains('/templates') &&
+        !location.contains('/logs');
 
     return Scaffold(
       body: child,

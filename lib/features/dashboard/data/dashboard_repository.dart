@@ -19,6 +19,29 @@ class DashboardRepository {
     final serviceManager = _ref.read(foregroundServiceProvider);
 
     final todayReceived = await historyDao.countToday();
+
+    final allHistory = await historyDao.getAll();
+    final now = DateTime.now();
+    final startOfDay = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
+
+    int todayForwarded = 0;
+    int todayFailed = 0;
+    int lastForwardedTimestamp = 0;
+
+    for (final h in allHistory) {
+      if (h.createdAt < startOfDay) continue;
+      final status = h.destinationStatus ?? '';
+      if (status.contains('sent')) {
+        todayForwarded++;
+        if (h.createdAt > lastForwardedTimestamp) {
+          lastForwardedTimestamp = h.createdAt;
+        }
+      }
+      if (status.contains('failed')) {
+        todayFailed++;
+      }
+    }
+
     final pendingQueue = await queueDao.countPending();
     final lastSms = await historyDao.lastReceived();
 
@@ -26,7 +49,6 @@ class DashboardRepository {
     final internetAvailable =
         connectivity.any((r) => r == ConnectivityResult.mobile || r == ConnectivityResult.wifi);
 
-    // TODO(phase-2): detect SIM info via platform channel
     final simInfo = 'SIM 1 (default)';
 
     final permissions = await permissionsRepo.getAllPermissions();
@@ -37,9 +59,9 @@ class DashboardRepository {
     return DashboardState(
       serviceRunning: serviceManager.isRunning,
       todayReceived: todayReceived,
-      todayForwarded: 0,
+      todayForwarded: todayForwarded,
       pendingQueue: pendingQueue,
-      failed: 0,
+      failed: todayFailed,
       lastSmsSender: lastSms?.senderNumber,
       lastSmsBody: lastSms?.messageBody,
       lastSmsTime: lastSms != null

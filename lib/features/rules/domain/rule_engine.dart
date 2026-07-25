@@ -4,7 +4,9 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/daos.dart';
 import '../../forwarding/domain/forward_payload.dart';
 import '../../forwarding/domain/forwarder.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import '../../../core/di/providers.dart';
+import '../../forwarding/domain/queue_service.dart';
 import 'otp_detector.dart';
 import 'template_renderer.dart';
 
@@ -184,6 +186,12 @@ class RuleEngine {
       }
     }
 
+    final connectivity = await Connectivity().checkConnectivity();
+    final online = connectivity.any((r) => r == ConnectivityResult.mobile || r == ConnectivityResult.wifi);
+
+    final needsInternet = <String>{'telegram', 'email'};
+    final queueService = _ref.read(queueServiceProvider);
+
     final forwarderMap = <String, Forwarder>{};
     final smsFwd = _ref.read(smsForwarderProvider);
     final tgFwd = _ref.read(telegramForwarderProvider);
@@ -210,12 +218,25 @@ class RuleEngine {
         historyId: historyId,
       );
 
+      // Queue non-SMS methods when offline
+      if (needsInternet.contains(method) && !online) {
+        statuses.add('pending');
+        errors.add('queued (offline)');
+        await queueService.enqueue(
+          historyId: historyId,
+          method: method,
+          payloadBody: renderedBody,
+        );
+        continue;
+      }
+
       try {
         final result = await entry.value.send(payload);
-        statuses.add(result.success ? 'sent' : 'failed');
-        errors.add(result.success ? '' : (result.errorMessage ?? 'unknown error'));
+        final wasSuccessful = result.success;
+        statuses.add(wasSuccessful ? 'sent' : 'failed');
+        errors.add(wasSuccessful ? '' : (result.errorMessage ?? 'unknown error'));
 
-        if (result.success) {
+        if (wasSuccessful) {
           await logsDao.insert(EventLogsCompanion.insert(
             logLevel: 'info',
             logCategory: 'forward',

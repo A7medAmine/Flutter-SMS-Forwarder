@@ -37,14 +37,17 @@ class SmsForwardService : Service() {
                 val timestamp = intent.getLongExtra(SmsReceiver.EXTRA_TIMESTAMP, System.currentTimeMillis())
 
                 Log.d(TAG, "Processing SMS from $sender")
-
-                // TODO(phase-2): relay SMS to Flutter via MethodChannel
-                // For now, update notification to reflect SMS count
                 updateNotification()
             }
             Intent.ACTION_BOOT_COMPLETED -> {
                 Log.d(TAG, "Service restarted after boot")
                 updateNotification()
+            }
+            "UPDATE_NOTIFICATION" -> {
+                val received = intent.getIntExtra("received", 0)
+                val forwarded = intent.getIntExtra("forwarded", 0)
+                val pending = intent.getIntExtra("pending", 0)
+                updateNotification(received, forwarded, pending)
             }
         }
 
@@ -95,10 +98,9 @@ class SmsForwardService : Service() {
             .build()
     }
 
-    private fun updateNotification() {
-        // TODO(phase-2): read actual counts from database and update notification
+    private fun updateNotification(received: Int = 0, forwarded: Int = 0, pending: Int = 0) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, createNotification(0, 0, 0))
+        manager.notify(NOTIFICATION_ID, createNotification(received, forwarded, pending))
     }
 
     private fun saveServiceRunningState(running: Boolean) {

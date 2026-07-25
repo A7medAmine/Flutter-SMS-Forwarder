@@ -2,7 +2,9 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
+import android.os.Bundle
 import android.telephony.SmsManager
 import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
@@ -43,6 +45,13 @@ class MainActivity : FlutterActivity() {
                 }
                 "isServiceRunning" -> {
                     result.success(isServiceRunning())
+                }
+                "updateNotification" -> {
+                    val received = call.argument<Int>("received") ?: 0
+                    val forwarded = call.argument<Int>("forwarded") ?: 0
+                    val pending = call.argument<Int>("pending") ?: 0
+                    updateServiceNotification(received, forwarded, pending)
+                    result.success(true)
                 }
                 else -> result.notImplemented()
             }
@@ -91,6 +100,18 @@ class MainActivity : FlutterActivity() {
             }
         }
         return false
+    }
+
+    private fun updateServiceNotification(received: Int, forwarded: Int, pending: Int) {
+        val intent = Intent(this, SmsForwardService::class.java).apply {
+            action = "UPDATE_NOTIFICATION"
+            putExtra("received", received)
+            putExtra("forwarded", forwarded)
+            putExtra("pending", pending)
+        }
+        try {
+            startService(intent)
+        } catch (_: Exception) {}
     }
 
     private fun sendSms(phone: String, message: String) {

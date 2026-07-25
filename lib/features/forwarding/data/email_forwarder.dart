@@ -1,18 +1,12 @@
 import 'dart:developer' as developer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mailer/mailer.dart';
+import 'package:mailer/mailer.dart' as mailer;
 import 'package:mailer/smtp_server.dart';
 import '../domain/forwarder.dart';
 import '../domain/forward_payload.dart';
 import '../../../core/database/daos.dart';
 import '../../../core/database/app_database.dart';
 import '../../rules/domain/template_renderer.dart';
-
-Future<void> sendMessage(Message msg, SmtpServer server) async {
-  final smtp = SMTP(server);
-  await smtp.send(msg);
-  smtp.close();
-}
 
 class EmailForwarder extends Forwarder {
   final Ref _ref;
@@ -33,13 +27,13 @@ class EmailForwarder extends Forwarder {
           : SmtpServer(config.host, port: config.port, username: config.username, password: config.password, ssl: false);
 
       final subject = _renderSubject(config.subject, payload);
-      final msg = Message()
-        ..from = Address(config.username, config.displayName ?? 'SMS Forward')
+      final msg = mailer.Message()
+        ..from = mailer.Address(config.username, config.displayName ?? 'SMS Forward')
         ..recipients.add(config.toEmail)
         ..subject = subject
         ..text = payload.body;
 
-      await sendMessage(msg, smtpServer);
+      await mailer.send(msg, smtpServer);
 
       return ForwardResult(
         method: 'email',

@@ -32,40 +32,52 @@ We use **native Android platform channels** (MethodChannel) instead of `flutter_
 ## Phase 1 — Complete
 
 - ✅ Flutter project scaffolded with clean architecture
-- ✅ Drift database schema (all 7 tables: settings, rules, forward_queue, message_history, event_logs, cached_contacts, message_templates)
-- ✅ DAO classes for all tables
+- ✅ Drift database schema (all 7 tables)
 - ✅ SQLCipher encrypted database with auto-generated key
 - ✅ SmsReceiver (Android BroadcastReceiver for SMS_RECEIVED)
-- ✅ BootReceiver (restarts service after reboot)
-- ✅ SmsForwardService (Android foreground service with notification)
+- ✅ BootReceiver + SmsForwardService (foreground service with notification)
 - ✅ Platform channel bridge (Dart <-> Kotlin)
 - ✅ PermissionsRepository (SMS, Notifications, Battery Optimization)
-- ✅ Forwarder interface + 3 stub implementations (SMS, Telegram, Email)
-- ✅ Dashboard screen (full, matching Stitch design with real data)
-- ✅ Navigation shells for Rules, History, Settings, About
-- ✅ GoRouter with 5-tab bottom navigation
-- ✅ App theme matching Stitch design system (Inter font, M3 colors, spacing)
-- ✅ Android manifest with all required permissions
+- ✅ Dashboard, Rules, History, Settings, About screens
+- ✅ GoRouter with 5-tab shell navigation
+- ✅ M3 theme with Inter font matching Stitch design
 
-## Phase 2 Hook Points
+## Phase 2 — Complete
 
-These are the exact locations where Phase 2 should connect:
+- ✅ Rule engine (priority ordering, schedule/SIM/contact filtering, OTP detection, keywords, regex)
+- ✅ Template renderer with 8 placeholder variables ({contact} {number} {message} {date} {time} {sim} {device} {rule})
+- ✅ Rule modes: forwardAll, onlyContacts, ignoreContacts, otpOnly, keywords, regex
+- ✅ Rule filtering by SIM slot, time range, and weekdays
+- ✅ Rules list screen with cards, toggle, edit, copy, delete, FAB, empty state
+- ✅ Rule editor screen (full form: name, mode, contacts, keywords, regex, OTP, SIM, schedule, destinations, priority, template selector)
+- ✅ Contacts service (manual add, cached lookup, permission request)
+- ✅ Templates screen (list + modal editor for create/edit/delete)
+- ✅ SMS receiver wired to rule engine
+- ✅ Schema v2 migration (contact_list, otp_digit_lengths, selected_template_id)
 
-### Rule engine
-- `lib/features/sms_receiver/sms_receiver.dart:20` — `// TODO(phase-2): route through RuleEngine`
-- After saving an incoming SMS to history, the rule engine should check the message against all enabled rules.
+## Phase 3 — Complete
 
-### Rule matching
-- `lib/features/forwarding/domain/forwarder.dart` — Forwarder interface is ready for implementation
-- `lib/features/forwarding/data/sms_forwarder.dart` — Stub (`UnimplementedError('Phase 3')`)
-- `lib/features/forwarding/data/telegram_forwarder.dart` — Stub (`UnimplementedError('Phase 3')`)
-- `lib/features/forwarding/data/email_forwarder.dart` — Stub (`UnimplementedError('Phase 3')`)
+- ✅ **SMS Forwarder** (`lib/features/forwarding/data/sms_forwarder.dart`): Real multi-number SMS via Android SmsManager (platform channel). Sends to all configured destination numbers. Uses SEND_SMS permission. Handles multi-part SMS for long bodies.
+- ✅ **Telegram Forwarder** (`lib/features/forwarding/data/telegram_forwarder.dart`): Real Bot API via HTTP. Supports Markdown/HTML parse_mode. Bot token + chat ID stored encrypted via SettingsDao.
+- ✅ **Email Forwarder** (`lib/features/forwarding/data/email_forwarder.dart`): Real SMTP via `mailer` package. Supports Gmail defaults (smtp.gmail.com:587 STARTTLS / 465 SSL). App Password auth. Template-rendered subject line. Credentials stored encrypted via SettingsDao.
+- ✅ **Telegram Settings Screen** (`lib/features/settings/presentation/telegram_settings_screen.dart`): Bot Token, Chat ID, Parse Mode fields. Test button sends real test message.
+- ✅ **Email Settings Screen** (`lib/features/settings/presentation/email_settings_screen.dart`): SMTP Host, Port, Encryption, Username, Password, To Address, Subject template fields. Test button sends real test email.
+- ✅ **SMS Settings Screen** (`lib/features/settings/presentation/sms_settings_screen.dart`): Add/remove destination numbers list.
+- ✅ **Settings Hub** (`lib/features/settings/presentation/settings_screen.dart`): Cards linking to Telegram, Email, SMS, Templates, About.
+- ✅ **Rule engine** updated: Removed Phase 2 UnimplementedError catch. Real ForwardResult handling with per-destination sent/failed status + error messages. Wired through DI providers.
+- ✅ **History** updated: Schema v3 adds `destination_errors` column. Per-destination send status and error recording.
+- ✅ **Schema v3** migration: `ALTER TABLE message_history ADD COLUMN destination_errors TEXT`
+- ✅ Platform channel for SMS sending (`MainActivity.kt` — `com.smsforward.sms_sender`): `sendSms` method using `SmsManager.sendTextMessage` / `sendMultipartTextMessage`.
 
-### Dashboard real data
-- `lib/features/dashboard/data/dashboard_repository.dart:30` — `// TODO(phase-2): detect SIM info via platform channel`
+## Phase 4 — Complete
 
-### Forward queue retry logic
-- `lib/core/database/daos.dart` — `ForwardQueueDao` is fully wired; retry logic goes in Phase 4
-
-### Foreground service notification
-- `android/app/src/main/kotlin/com/smsforward/sms_forward_pro/SmsForwardService.kt:70` — `// TODO(phase-2): read actual counts from database`
+- ✅ **Offline Queue + Retry** (`lib/features/forwarding/domain/queue_service.dart`): Queues Telegram/Email when offline via `connectivity_plus`. Retry worker polls every 30s. Max retries (default 5). Uses ForwardQueue table (Drift). Crash-safe (survives restart).
+- ✅ **Real Foreground Notification**: `ForegroundServiceManager.refreshStats()` queries Drift and sends real received/forwarded/pending counts to Kotlin via `updateNotification` MethodChannel.
+- ✅ **Dashboard Real Stats** (`lib/features/dashboard/`): Real forwarded/pending/failed counts from Drift queries. Last SMS card, system status (internet/SIM/battery), permissions expandable.
+- ✅ **History Screen** (`lib/features/history/`): Search (LIKE), filter by status/method/date, detail bottom sheet, single delete, bulk delete (older than X days / all), export CSV/JSON via `share_plus`.
+- ✅ **Logs Screen** (`lib/features/logs/`): Filter by level (info/warning/error) and category (filter/forward/retry/sms/smtp/telegram), export CSV/JSON.
+- ✅ **Full Settings Screen** (`lib/features/settings/`): Theme toggle (light/dark/system), language placeholder (en/ar/fr), notification/boot/auto-retry toggles, retry interval stepper, export settings JSON (secrets redacted), import settings (stub), backup/restore encrypted DB.
+- ✅ **About Screen** (`lib/features/about/`): Version from `package_info_plus`, build history, technical details.
+- ✅ **Dark Theme** (`lib/core/theme/app_theme.dart`): Full dark color scheme with dark card/nav/input styles.
+- ✅ **Schema updates**: `SettingsDao.getAll()`, `HistoryDao.deleteById()`, `HistoryDao.insert()`.
+- ✅ **Dependencies added**: `share_plus: ^12.0.2`, `package_info_plus: ^9.0.1`.
